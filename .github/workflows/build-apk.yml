@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +21,20 @@ jobs:
           gradle-version: "8.14.3"
       - name: Compilar
         run: gradle assembleRelease --no-daemon
+      - name: Nombrar el APK
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/*.apk "HorasExtras-$VERSION.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: HorasExtras-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: HorasExtras-*.apk
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Horas extras ${{ env.VERSION }}
+          body: "Descarga el archivo .apk de abajo en tu móvil Android y ábrelo para instalarlo."
+          files: HorasExtras-*.apk
+          make_latest: true
