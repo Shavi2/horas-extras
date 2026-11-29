@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horas extras</title>
+<style>
+/* VOICE: sobria, de trabajo, clara como una hoja de fichaje bien impresa
+   IDEA: la tarjeta de fichar / hoja de horas de la oficina, un mes por hoja
+   PICTURE: los 12 calendarios; arriba total anual, desglose por tipo y barras por mes
+   COLOUR and TYPE: piedra #e7e4df, negro, ladrillo #c8371e (festivo), azul noche (nocturnas); Schibsted Grotesk
+   LAYOUT: cabecera con total y desglose, tira de barras apiladas, rejilla de meses, hoja inferior para editar */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#f1ede7);
+--mute:light-dark(#6d6760,#a39b92);--line:light-dark(#d6d1ca,#3a3531);--acc:#c8371e;--accSoft:light-dark(#f6ddd6,#4a221a);
+--day:light-dark(#d9a21b,#e2b13a);--night:light-dark(#2b3a67,#8fa3e0);--vis:light-dark(#6a4c9c,#b9a3e3);--visSoft:light-dark(#ece6f5,#2f2742);
+--wk:light-dark(#f4f2ee,#1c1a17);--has:light-dark(#efebe5,#2c2824)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+.band{padding:clamp(20px,4vw,48px) max(4vw,14px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.yr{display:flex;align-items:center;gap:6px;margin-top:10px}
+.yr button,.btn{font:inherit;font-weight:700;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+.yr span{font-size:20px;font-weight:700;min-width:64px;text-align:center}
+button:focus-visible,input:focus-visible,summary:focus-visible,.tg:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tot{text-align:right}
+.tot b{display:block;font-size:clamp(40px,9vw,64px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot small{color:var(--mute);font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px;color:var(--mute);font-size:14px;justify-content:flex-end}
+.stats strong{color:var(--ink)}
+.grp{font-size:13px;font-weight:700;color:var(--mute);margin:18px 0 6px}
+.split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.split.v{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-top:4px solid var(--c)}
+.cat span{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+.cat b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat em{display:block;font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:96px;margin-top:14px;padding:10px 12px 0;background:var(--panel);border-radius:14px 14px 0 0;border:1px solid var(--line);border-bottom:0}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer;border:0;background:none;padding:0;font:inherit}
+.bar i{display:block;min-height:0;transition:height .3s}
+.bar i:first-child{border-radius:4px 4px 0 0}
+.bar .f{background:var(--acc)}.bar .nr{background:var(--ink)}.bar .vi{background:var(--vis)}
+.bar .e{background:var(--line);height:2px;border-radius:2px}
+.blab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:6px 12px 8px;background:var(--panel);border:1px solid var(--line);border-radius:0 0 14px 14px;font-size:13px;color:var(--mute);text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+details.rates{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details.rates summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:15px}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:4px 0 14px}
+.rg label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.rg input{width:100%}
+.bk{display:grid;gap:10px;padding:0 0 14px}.bk p{margin:0;font-size:14px;color:var(--mute)}
+textarea{font:inherit;font-size:16px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 12px;width:100%}
+body{padding-top:env(safe-area-inset-top)}
+#sync{font-size:13px;color:var(--mute);margin-top:8px;display:block}
+input{font:inherit;font-size:16px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;min-height:44px;padding:0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.mo{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;scroll-margin-top:12px}
+.mo.now{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mh h2{margin:0;font-size:20px;font-weight:800;text-transform:capitalize}
+.mh>span{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mh>span.z{color:var(--mute);font-weight:500}
+.ms{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--mute);margin:2px 0 8px;padding-bottom:8px;border-bottom:2px solid var(--ink);min-height:30px}
+.ms b{color:var(--ink);font-weight:700}
+.ms .vv b{color:var(--vis)}
+.wd,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:13px;color:var(--mute);text-align:center;margin-bottom:4px}
+.d{position:relative;aspect-ratio:1/1.08;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:3px 0 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:46px;overflow:hidden}
+.d.we{background:var(--wk)}
+.d .n{font-size:13px;color:var(--mute);line-height:1.2}
+.d .h{font-size:15px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:1px}
+.d .sp{position:absolute;left:0;right:0;bottom:0;height:5px;display:flex}
+.d .sp i:first-child{background:var(--day)}.d .sp i:last-child{background:var(--night)}
+.d.has{background:var(--has);border-color:var(--ink)}
+.d.has .n{color:var(--ink)}
+.d.visit{background:var(--visSoft);border-color:var(--vis)}
+.d.fest{background:var(--accSoft);border-color:var(--acc)}
+.d.fest .n{color:var(--acc);font-weight:700}
+.d.vmark::before{content:"V";position:absolute;top:2px;left:4px;font-size:10px;font-weight:800;color:var(--vis);line-height:1}
+.d.today{outline:2px solid var(--ink);outline-offset:-3px}
+.d.note::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.foot{color:var(--mute);font-size:13px;padding-top:0}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:var(--ink);color:var(--panel);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:calc(100% - 28px);opacity:0;pointer-events:none;transition:.25s;z-index:20}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* hoja de edición */
+.sh{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sh.on{display:flex}
+.card{background:var(--panel);width:min(520px,100%);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgb(0 0 0/.2);animation:up .2s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.bar i{transition:none}}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.shead .btn{flex:none}
+.card h3{margin:0;font-size:22px;font-weight:800;text-transform:capitalize}
+.card h4{margin:16px 0 8px;font-size:15px;font-weight:800;padding-top:12px;border-top:1px solid var(--line)}
+.card h4.v{color:var(--vis)}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;min-height:52px;margin-bottom:12px}
+.tg.on{border-color:var(--acc);background:var(--accSoft)}
+.tg b{font-size:16px}.tg small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.sw{flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgb(0 0 0/.3)}
+.tg.on .sw{background:var(--acc)}.tg.on .sw::after{left:23px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fl>span{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;margin-bottom:6px}
+.fl>span i{flex:none;width:11px;height:11px;border-radius:3px;background:var(--c)}
+.stp{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.stp input{text-align:center;font-size:22px;font-weight:800;min-height:50px;padding:0 4px}
+.stp button{min-height:50px;font-size:22px;padding:0}
+#nota{width:100%;margin-top:14px}
+.act{display:flex;gap:10px;margin-top:14px}
+.act .btn{flex:1}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.btn.ghost{border-color:var(--line);color:var(--mute);flex:0 0 auto}
+@media(max-width:600px){.tot{text-align:left}.stats{justify-content:flex-start}.top{flex-direction:column;align-items:stretch}.blab{font-size:11px}.split{grid-template-columns:repeat(2,minmax(0,1fr))}.split.v{grid-template-columns:repeat(2,minmax(0,1fr))}.split.v .cat:last-child{grid-column:1/-1}}
+@media(max-width:380px){.two{grid-template-columns:minmax(0,1fr)}}
+
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px;width:max-content;max-width:100%}
+.tabs button{font:inherit;font-weight:700;font-size:15px;border:0;background:transparent;color:var(--mute);border-radius:9px;min-height:40px;padding:0 16px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--panel)}
+[hidden]{display:none!important}
+.lh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.lh h2{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;text-transform:capitalize;flex:1;text-align:center}
+.mchips{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-bottom:14px}
+.mchips button{font:inherit;font-size:13px;font-weight:700;min-height:36px;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:8px;cursor:pointer;padding:0}
+.mchips button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.mchips button.dot{color:var(--ink)}
+.mchips button.on,.mchips button.on.dot{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tw{background:var(--panel);border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto}
+table.hoja{border-collapse:collapse;width:100%;min-width:360px;font-variant-numeric:tabular-nums}
+.hoja th,.hoja td{border:1px solid var(--line);padding:0 4px;text-align:center;height:34px;font-size:15px}
+.hoja thead th{font-size:12px;font-weight:700;line-height:1.2;color:var(--mute);height:auto;padding:8px 3px;vertical-align:bottom;background:var(--wk)}
+.hoja thead th.v{color:var(--vis)}
+.hoja tbody tr{cursor:pointer}
+.hoja tbody tr:hover td{background:var(--has)}
+.hoja td.dd{text-align:left;white-space:nowrap;font-size:13px;color:var(--mute);width:46px}
+.hoja td.dd b{display:inline-block;min-width:18px;color:var(--ink);font-size:15px}
+.hoja tr.we td{background:var(--wk)}
+.hoja tr.we td.dd{border-bottom:2px solid var(--acc)}
+.hoja tr.fe td.dd b{color:var(--acc)}
+.hoja td.val{font-weight:700}
+.hoja td.vv{color:var(--vis);font-weight:700}
+.hoja td.tt{font-weight:800}
+.hoja td.nt{text-align:left;font-size:13px;color:var(--mute);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hoja tfoot td{font-weight:800;border-top:2px solid var(--ink);height:40px}
+.hoja tfoot tr.eu td{font-weight:700;font-size:13px;color:var(--acc);border-top:1px solid var(--line);height:34px}
+.hoja tfoot td.dd{font-size:11px;color:var(--ink);font-weight:800;text-transform:uppercase}
+.lsum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 18px;margin-top:14px}
+.lsum b{font-size:clamp(26px,6vw,36px);font-weight:800;white-space:nowrap}
+.lsum b.e{color:var(--acc)}
+.lsum span{color:var(--mute);font-size:14px}
+.lhint{color:var(--mute);font-size:13px;margin:10px 0 0}
+@media(max-width:700px){.hoja .ncol{display:none}}
+@media(max-width:480px){.hoja .tcol{display:none}}
+@media(max-width:420px){.hoja th,.hoja td{font-size:14px;padding:0 2px}.hoja thead th{font-size:11px}.hoja td.dd{width:40px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <nav class="tabs" role="tablist"><button role="tab" data-v="cal" aria-selected="true">Calendario</button><button role="tab" data-v="list" aria-selected="false">Listas por mes</button></nav>
+  <div id="hcal">
+  <div class="top">
+    <div>
+      <h1>Mis horas extras</h1>
+      <div class="yr"><button id="prev" aria-label="Año anterior">‹</button><span id="year">2026</span><button id="next" aria-label="Año siguiente">›</button></div>
+    </div>
+    <div class="tot">
+      <small>Total del año</small>
+      <b id="total">0 h</b>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+  <div class="grp">Horas extras</div>
+  <div class="split" id="split"></div>
+  <div class="grp">Visitors</div>
+  <div class="split v" id="splitv"></div>
+  <div class="bars" id="bars" aria-label="Horas por mes"></div>
+  <div class="blab" id="blab"></div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Normales</span><span><i style="background:var(--acc)"></i>Festivas</span><span><i style="background:var(--vis)"></i>Visitors</span><span><i style="background:var(--day)"></i>Diurnas</span><span><i style="background:var(--night)"></i>Nocturnas</span></div>
+  <details class="rates">
+    <summary>Precio por hora</summary>
+    <div class="rg" id="rg"></div>
+  </details>
+  <details class="rates">
+    <summary>Copia de seguridad</summary>
+    <div class="bk">
+      <p>Guarda tus horas fuera del móvil por si cambias de teléfono o desinstalas la app.</p>
+      <button class="btn" id="exp">Compartir copia</button>
+      <textarea id="imp" rows="3" placeholder="Pega aquí una copia para restaurarla"></textarea>
+      <button class="btn" id="res">Restaurar copia</button>
+    </div>
+  </details>
+  <span id="sync"></span>
+  </div>
+</header>
+<main class="band" style="padding-top:12px" id="vcal"><div class="grid" id="grid"></div></main>
+<main class="band" style="padding-top:0" id="vlist" hidden>
+  <div class="lh"><button class="btn" id="lprev" aria-label="Mes anterior">‹</button><h2 id="ltitle"></h2><button class="btn" id="lnext" aria-label="Mes siguiente">›</button></div>
+  <div class="mchips" id="mchips"></div>
+  <div class="tw"><table class="hoja" id="hoja"></table></div>
+  <div class="lsum" id="lsum"></div>
+  <p class="lhint">Toca una fila para apuntar o cambiar las horas de ese día. Los fines de semana van sombreados con raya roja; los festivos, con el día en rojo.</p>
+</main>
+<p class="band foot" id="foot">Toca un día para apuntar horas extras (diurnas, nocturnas, festivas) y horas de Visitors. Rojo: festivo. Morado con «V»: día con Visitors. La franja inferior muestra la parte diurna (amarillo) y nocturna (azul). El punto indica que el día tiene nota. · Versión 1.8</p>
+<div id="toast" role="status"></div>
+
+<div class="sh" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sdate">
+  <div class="card">
+    <div class="shead"><h3 id="sdate"></h3><button class="btn pri" id="save2">Guardar</button></div>
+    <div class="tg" id="fest" role="switch" tabindex="0" aria-checked="false">
+      <div><b>Día festivo</b><small>Actívalo solo si el día es festivo: sus horas extras irán a «festivas»</small></div>
+      <span class="sw"></span>
+    </div>
+    <div class="two">
+      <div class="fl" style="--c:var(--day)"><span><i></i>Extra diurnas</span>
+        <div class="stp"><button class="btn" data-f="hd" data-s="-0.5" aria-label="Restar media hora diurna">−</button><input id="hd" type="text" inputmode="decimal" autocomplete="off" aria-label="Horas extra diurnas" placeholder="0"><button class="btn" data-f="hd" data-s="0.5" aria-label="Sumar media hora diurna">+</button></div></div>
+      <div class="fl" style="--c:var(--night)"><span><i></i>Extra nocturnas</span>
+        <div class="stp"><button class="btn" data-f="hn" data-s="-0.5" aria-label="Restar media hora nocturna">−</button><input id="hn" type="text" inputmode="decimal" autocomplete="off" aria-label="Horas extra nocturnas" placeholder="0"><button class="btn" data-f="hn" data-s="0.5" aria-label="Sumar media hora nocturna">+</button></div></div>
+    </div>
+    <h4 class="v">Visitors</h4>
+    <div class="two">
+      <div class="fl" style="--c:var(--day)"><span><i></i>Visitors diurnas</span>
+        <div class="stp"><button class="btn" data-f="vd" data-s="-0.5" aria-label="Restar media hora Visitors diurna">−</button><input id="vd" type="text" inputmode="decimal" autocomplete="off" aria-label="Visitors horas extra diurnas" placeholder="0"><button class="btn" data-f="vd" data-s="0.5" aria-label="Sumar media hora Visitors diurna">+</button></div></div>
+      <div class="fl" style="--c:var(--night)"><span><i></i>Visitors nocturnas <small style="color:var(--mute);font-weight:400">+40%</small></span>
+        <div class="stp"><button class="btn" data-f="vn" data-s="-0.5" aria-label="Restar media hora Visitors nocturna">−</button><input id="vn" type="text" inputmode="decimal" autocomplete="off" aria-label="Visitors horas extra nocturnas" placeholder="0"><button class="btn" data-f="vn" data-s="0.5" aria-label="Sumar media hora Visitors nocturna">+</button></div></div>
+    </div>
+    <input id="nota" type="text" maxlength="120" placeholder="Nota (opcional): lugar, motivo, turno…">
+    <div class="act">
+      <button class="btn ghost" id="del">Borrar</button>
+      <button class="btn" id="cancel">Cancelar</button>
+      <button class="btn pri" id="save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MC=["E","F","M","A","M","J","J","A","S","O","N","D"];
+const DS=["L","M","X","J","V","S","D"];
+const DL=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const CATS=[{k:"nd",t:"Normales diurnas",c:"var(--day)"},{k:"nn",t:"Normales nocturnas",c:"var(--night)"},{k:"fd",t:"Festivas diurnas",c:"var(--acc)"},{k:"fn",t:"Festivas nocturnas",c:"var(--acc)"}];
+const VCATS=[{k:"vd",t:"Visitors diurnas",c:"var(--vis)"},{k:"vn",t:"Visitors nocturnas (+40%)",c:"var(--vis)"}];
+const RDEF={nd:4.25,nn:4.25,fd:20.6,fn:20.6,vd:20.6,vn:20.6,vplus:40};
+const $=id=>document.getElementById(id);
+const now=new Date();
+let year=now.getFullYear();
+let state={days:{},notes:{},rates:Object.assign({},RDEF),rv:3};
+let docRef=null,saving=false,pending=false,timer=null;
+
+const pad=n=>String(n).padStart(2,"0");
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+/* acepta 2,5 · 2.5 · 2'5 · 2:45 (horas:minutos) */
+const parseH=v=>{v=String(v).trim().replace(/\s/g,"");if(!v)return 0;if(v.includes(":")){const[h,m]=v.split(":");return(parseFloat(h)||0)+(parseFloat(m)||0)/60}return parseFloat(v.replace(/[,']/g,"."))||0};
+const num=v=>Math.min(24,Math.max(0,parseH(v)));
+const fmt=h=>(Math.round(h*100)/100).toLocaleString("es-ES",{maximumFractionDigits:2});
+const hm=h=>{const t=Math.round(h*60),H=Math.floor(t/60),M=t%60;return M?`${H} h ${M} min`:`${H} h`};
+const eur=v=>v.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+const R=state=>state.rates;
+const priceOf=k=>k==="vn"?(state.rates.vn||0)*(1+(state.rates.vplus||0)/100):(state.rates[k]||0);
+const hasRates=()=>[...CATS,...VCATS].some(c=>priceOf(c.k)>0);
+
+/* acepta formatos anteriores */
+function migrate(o){
+  const r=Object.assign({},RDEF,o.rates||{});
+  /* precios fijados por el usuario: festivas 20,60; Visitors 20,60 y nocturnas +40% */
+  if(!(o.rv>=2)){r.fd=20.6;r.fn=20.6;r.vd=20.6;r.vn=20.6;r.vplus=40}
+  /* normales diurnas y nocturnas a 4,25 €/h */
+  if(!(o.rv>=3)){r.nd=4.25;r.nn=4.25}
+  const s={days:o.days||{},notes:o.notes||{},rates:r,rv:3,updated:+o.updated||0};
+  if(o.hours)for(const k in o.hours)if(!s.days[k]&&+o.hours[k]>0)s.days[k]={d:+o.hours[k],n:0,f:new Date(k+"T12:00").getDay()===0};
+  if(o.rate>0&&!o.rates)for(const c of CATS)s.rates[c.k]=+o.rate;
+  return s;
+}
+function sumPrefix(p){
+  const t={nd:0,nn:0,fd:0,fn:0,vd:0,vn:0,days:0};
+  for(const k in state.days){
+    if(!k.startsWith(p))continue;
+    const e=state.days[k],d=+e.d||0,n=+e.n||0,vd=+e.vd||0,vn=+e.vn||0;
+    if(!(d+n+vd+vn))continue;t.days++;
+    t.vd+=vd;t.vn+=vn;
+    if(e.f){t.fd+=d;t.fn+=n}else{t.nd+=d;t.nn+=n}
+  }
+  t.norm=t.nd+t.nn;t.fest=t.fd+t.fn;t.vis=t.vd+t.vn;
+  t.diu=t.nd+t.fd+t.vd;t.noc=t.nn+t.fn+t.vn;t.all=t.norm+t.fest+t.vis;
+  t.eur=[...CATS,...VCATS].reduce((a,c)=>a+t[c.k]*priceOf(c.k),0);
+  t.veur=t.vd*priceOf("vd")+t.vn*priceOf("vn");
+  return t;
+}
+const card=(c,Y)=>`<div class="cat" style="--c:${c.c}"><span>${c.t}</span><b>${fmt(Y[c.k])} h</b>${priceOf(c.k)>0?`<em>${eur(Y[c.k]*priceOf(c.k))}</em>`:""}</div>`;
+
+function render(){
+  $("year").textContent=year;
+  const Y=sumPrefix(year+"-");
+  const mt=MES.map((_,m)=>sumPrefix(`${year}-${pad(m+1)}-`));
+  $("total").textContent=fmt(Y.all)+" h";
+  let st=`<span><strong>${Y.days}</strong> días</span><span>Diurnas <strong>${fmt(Y.diu)} h</strong></span><span>Nocturnas <strong>${fmt(Y.noc)} h</strong></span>`;
+  if(hasRates())st+=`<span>Importe <strong>${eur(Y.eur)}</strong></span>`;
+  $("stats").innerHTML=st;
+  $("split").innerHTML=CATS.map(c=>card(c,Y)).join("");
+  $("splitv").innerHTML=VCATS.map(c=>card(c,Y)).join("")+`<div class="cat" style="--c:var(--vis)"><span>Total Visitors</span><b>${fmt(Y.vis)} h</b>${Y.veur>0?`<em>${eur(Y.veur)}</em>`:""}</div>`;
+  const best=Math.max(...mt.map(t=>t.all));
+  $("bars").innerHTML=mt.map((t,m)=>`<button class="bar" data-m="${m}" aria-label="${MES[m]}: ${fmt(t.norm)} normales, ${fmt(t.fest)} festivas, ${fmt(t.vis)} Visitors">${t.all?`<i class="vi" style="height:${t.vis/best*100}%"></i><i class="f" style="height:${t.fest/best*100}%"></i><i class="nr" style="height:${t.norm/best*100}%"></i>`:`<i class="e"></i>`}</button>`).join("");
+  $("blab").innerHTML=MC.map((c,m)=>`<span title="${MES[m]}">${c}</span>`).join("");
+  const tk=key(now.getFullYear(),now.getMonth(),now.getDate());
+  $("grid").innerHTML=MES.map((name,m)=>{
+    const first=(new Date(year,m,1).getDay()+6)%7,n=new Date(year,m+1,0).getDate();
+    let cells="";
+    for(let i=0;i<first;i++)cells+="<span></span>";
+    for(let d=1;d<=n;d++){
+      const k=key(year,m,d),e=state.days[k]||{},hd=+e.d||0,hn=+e.n||0,vd=+e.vd||0,vn=+e.vn||0;
+      const h=hd+hn+vd+vn,dw=hd+vd,nt=hn+vn,dow=(first+d-1)%7;
+      const onlyV=(vd+vn)>0&&!(hd+hn);
+      const cls=`d${dow>4?" we":""}${h?" has":""}${onlyV?" visit":""}${(vd+vn)>0?" vmark":""}${e.f&&(hd+hn)?" fest":""}${k===tk?" today":""}${state.notes[k]?" note":""}`;
+      const lab=`${d} de ${name}${e.f?", festivo":""}${hd+hn?`, extras ${fmt(hd)} diurnas y ${fmt(hn)} nocturnas`:""}${vd+vn?`, Visitors ${fmt(vd)} diurnas y ${fmt(vn)} nocturnas`:""}`;
+      cells+=`<button class="${cls}" data-k="${k}" aria-label="${lab}"><span class="n">${d}</span><span class="h">${h?fmt(h):""}</span>${h?`<span class="sp"><i style="flex:${dw}"></i><i style="flex:${nt}"></i></span>`:""}</button>`;
+    }
+    const t=mt[m];
+    const isNow=year===now.getFullYear()&&m===now.getMonth();
+    const det=t.all?`<span>Normales <b>${fmt(t.norm)}</b></span><span>Festivas <b>${fmt(t.fest)}</b></span><span class="vv">Visitors <b>${fmt(t.vis)}</b></span><span>Diurnas <b>${fmt(t.diu)}</b></span><span>Nocturnas <b>${fmt(t.noc)}</b></span>${hasRates()?`<span><b>${eur(t.eur)}</b></span>`:""}`:"<span>Sin horas</span>";
+    return `<section class="mo${isNow?" now":""}" id="m${m}"><div class="mh"><h2>${name}</h2><span class="${t.all?"":"z"}">${t.all?hm(t.all):"0 h"}</span></div><div class="ms">${det}</div><div class="wd">${DS.map(x=>`<span>${x}</span>`).join("")}</div><div class="days">${cells}</div></section>`;
+  }).join("");
+  if(view==="list")renderList();
+}
+function renderAll(){render();if(view==="list")renderList()}
+function renderRates(){
+  const f=(k,t,u)=>`<label>${t}<input type="text" inputmode="decimal" autocomplete="off" data-r="${k}" value="${state.rates[k]?fmt(state.rates[k]):""}" placeholder="0"></label>`;
+  $("rg").innerHTML=CATS.map(c=>f(c.k,c.t+" (€/h)")).join("")+f("vd","Visitors diurnas (€/h)")+f("vn","Visitors nocturnas, base (€/h)")+f("vplus","Recargo Visitors nocturnas (%)");
+}
+
+/* guardado */
+function local(){try{const s=localStorage.getItem("horasExtras");if(s)state=migrate(JSON.parse(s))}catch(e){}}
+function saveLocal(){try{localStorage.setItem("horasExtras",JSON.stringify(state))}catch(e){}}
+function queue(){saveLocal();$("sync").textContent="Guardado en el móvil ✓"}
+$("exp").onclick=()=>{
+  const txt=JSON.stringify({app:"horas-extras",v:4,days:state.days,notes:state.notes,rates:state.rates,rv:3});
+  if(window.AndroidBridge&&AndroidBridge.share){AndroidBridge.share(txt);return}
+  try{navigator.clipboard.writeText(txt).then(()=>$("sync").textContent="Copia copiada al portapapeles",()=>{$("imp").value=txt})}catch(e){$("imp").value=txt}
+};
+$("res").onclick=()=>{
+  try{const o=JSON.parse($("imp").value);if(!o.days&&!o.hours)throw 0;state=migrate(o);saveLocal();render();renderRates();$("imp").value="";$("sync").textContent="Copia restaurada ✓"}
+  catch(e){$("sync").textContent="Esa copia no es válida"}
+};
+window.onAndroidBack=()=>{if(cur){save();return true}return false};
+/* hoja */
+let cur=null,festOn=false;
+const FIELDS={hd:"d",hn:"n",vd:"vd",vn:"vn"};
+function setFest(v){festOn=v;$("fest").classList.toggle("on",v);$("fest").setAttribute("aria-checked",v)}
+function open(k){
+  cur=k;const [y,m,d]=k.split("-").map(Number);const dt=new Date(y,m-1,d);
+  $("sdate").textContent=`${DL[dt.getDay()]}, ${d} de ${MES[m-1]}`;
+  const e=state.days[k]||{};
+  for(const id in FIELDS)$(id).value=e[FIELDS[id]]?fmt(e[FIELDS[id]]):"";
+  setFest(!!e.f);
+  $("nota").value=state.notes[k]||"";
+  $("sheet").classList.add("on");
+}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3200)}
+function close(){$("sheet").classList.remove("on");cur=null}
+function save(){
+  if(!cur)return;
+  const e={f:festOn};let tot=0;
+  for(const id in FIELDS){const v=num($(id).value);if(v)e[FIELDS[id]]=v;tot+=v}
+  const nt=$("nota").value.trim();
+  if(tot>0)state.days[cur]=e;else delete state.days[cur];
+  if(nt)state.notes[cur]=nt;else delete state.notes[cur];
+  state.updated=Date.now();
+  const [yy,mm,dd]=cur.split("-").map(Number);
+  if(yy!==year)year=yy;
+  close();render();queue();
+  const t=sumPrefix(`${yy}-${pad(mm)}-`);
+  const parts=[];
+  if(e.d)parts.push(`${fmt(e.d)} h ${e.f?"festivas diurnas":"extra diurnas"}`);
+  if(e.n)parts.push(`${fmt(e.n)} h ${e.f?"festivas nocturnas":"extra nocturnas"}`);
+  if(e.vd)parts.push(`${fmt(e.vd)} h Visitors diurnas`);
+  if(e.vn)parts.push(`${fmt(e.vn)} h Visitors nocturnas`);
+  toast(tot>0?`Guardado el ${dd} de ${MES[mm-1]}: ${parts.join(", ")}. Total del mes: ${fmt(t.all)} h`:`Día ${dd} borrado`);
+}
+
+$("grid").addEventListener("click",e=>{const b=e.target.closest(".d");if(b)open(b.dataset.k)});
+$("bars").addEventListener("click",e=>{const b=e.target.closest(".bar");if(b)$("m"+b.dataset.m).scrollIntoView({behavior:"smooth"})});
+$("sheet").addEventListener("click",e=>{
+  if(e.target.id==="sheet")return save();
+  const b=e.target.closest("[data-f]");
+  if(b){const inp=$(b.dataset.f);const v=num(num(inp.value)+ +b.dataset.s);inp.value=v?fmt(v):""}
+});
+$("fest").onclick=()=>setFest(!festOn);
+$("fest").addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();e.stopPropagation();setFest(!festOn)}});
+$("save").onclick=save;$("save2").onclick=save;$("cancel").onclick=close;
+$("del").onclick=()=>{for(const id in FIELDS)$(id).value="";$("nota").value="";save()};
+document.addEventListener("keydown",e=>{if(!cur)return;if(e.key==="Escape")save();if(e.key==="Enter"&&e.target.id!=="fest")save()});
+$("prev").onclick=()=>{year--;render()};$("next").onclick=()=>{year++;render()};
+$("rg").addEventListener("change",e=>{const i=e.target.closest("[data-r]");if(!i)return;const k=i.dataset.r;state.updated=Date.now();state.rates[k]=Math.max(0,parseFloat(String(i.value).replace(/[,']/g,"."))||0);render();queue()});
+
+/* página de listas por mes */
+let view="cal",lm=now.getMonth();
+const LCOLS=[
+  {t:"Extras diurnas",g:e=>e.f?0:(+e.d||0),p:"nd"},
+  {t:"Extras nocturnas",g:e=>e.f?0:(+e.n||0),p:"nn"},
+  {t:"Extras festivas",g:e=>e.f?(+e.d||0)+(+e.n||0):0,p:"fest"},
+  {t:"Visitors extra diurnas",g:e=>+e.vd||0,p:"vd",v:1},
+  {t:"Visitors extra nocturnas",g:e=>+e.vn||0,p:"vn",v:1}];
+function renderList(){
+  const m=lm,p=`${year}-${pad(m+1)}-`,n=new Date(year,m+1,0).getDate();
+  $("ltitle").textContent=`${MES[m]} ${year}`;
+  $("mchips").innerHTML=MC.map((c,i)=>{const has=Object.keys(state.days).some(k=>k.startsWith(`${year}-${pad(i+1)}-`));return `<button data-lm="${i}" class="${i===m?"on":""}${has?" dot":""}" aria-label="${MES[i]}">${c}</button>`}).join("");
+  const sums=LCOLS.map(()=>0);let rows="",tot=0;
+  for(let d=1;d<=n;d++){
+    const k=key(year,m,d),e=state.days[k]||{},dt=new Date(year,m,d),dow=dt.getDay();
+    const vals=LCOLS.map(c=>c.g(e)),rt=vals.reduce((a,b)=>a+b,0);
+    vals.forEach((v,i)=>sums[i]+=v);tot+=rt;
+    const nt=state.notes[k]||"";
+    rows+=`<tr data-k="${k}" class="${dow===0||dow===6?"we":""}${e.f?" fe":""}"><td class="dd"><b>${d}</b> ${DS[(dow+6)%7]}</td>${vals.map((v,i)=>`<td class="${v?(LCOLS[i].v?"vv":"val"):""}">${v?fmt(v):""}</td>`).join("")}<td class="tt tcol">${rt?fmt(rt):""}</td><td class="nt ncol" title="${nt.replace(/"/g,"&quot;").replace(/</g,"&lt;")}"></td></tr>`;
+  }
+  const T=sumPrefix(p);
+  const eu=[T.nd*priceOf("nd"),T.nn*priceOf("nn"),T.fd*priceOf("fd")+T.fn*priceOf("fn"),T.vd*priceOf("vd"),T.vn*priceOf("vn")];
+  const showE=hasRates();
+  $("hoja").innerHTML=`<thead><tr><th></th>${LCOLS.map(c=>`<th class="${c.v?"v":""}">${c.t}</th>`).join("")}<th class="tcol">Total</th><th class="ncol">Nota</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="dd">Total horas</td>${sums.map(s=>`<td>${fmt(s)}</td>`).join("")}<td class="tcol">${fmt(tot)}</td><td class="ncol"></td></tr>${showE?`<tr class="eu"><td class="dd">Importe</td>${eu.map(v=>`<td>${v?Math.round(v).toLocaleString("es-ES"):""}</td>`).join("")}<td class="tcol">${Math.round(T.eur).toLocaleString("es-ES")}</td><td class="ncol"></td></tr>`:""}</tfoot>`;
+  // notas como texto (nunca como HTML)
+  const trs=$("hoja").querySelectorAll("tbody tr");trs.forEach(tr=>{tr.querySelector(".nt").textContent=state.notes[tr.dataset.k]||""});
+  $("lsum").innerHTML=`<div><span>Total ${MES[m]}</span><br><b>${hm(tot)}</b></div>${showE?`<div style="text-align:right"><span>Importe del mes</span><br><b class="e">${eur(T.eur)}</b></div>`:""}`;
+}
+function setView(v){
+  view=v;
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  $("vcal").hidden=v!=="cal";$("hcal").hidden=v!=="cal";$("vlist").hidden=v!=="list";$("foot").hidden=v!=="cal";
+  if(v==="list")renderList();
+  try{history.replaceState(null,"",v==="list"?"#listas":"#")}catch(e){}
+  window.scrollTo(0,0);
+}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)setView(b.dataset.v)});
+$("mchips").addEventListener("click",e=>{const b=e.target.closest("[data-lm]");if(b){lm=+b.dataset.lm;renderList()}});
+$("lprev").onclick=()=>{if(lm===0){lm=11;year--;render()}else lm--;renderList()};
+$("lnext").onclick=()=>{if(lm===11){lm=0;year++;render()}else lm++;renderList()};
+$("hoja").addEventListener("click",e=>{const tr=e.target.closest("tbody tr");if(tr)open(tr.dataset.k)});
+
+local();render();renderRates();
+if(location.hash==="#listas")setView("list");
+$("sync").textContent="Tus horas se guardan en el móvil";
+}
+</script>
+</body>
+</html>
