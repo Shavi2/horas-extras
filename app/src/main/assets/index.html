@@ -112,6 +112,7 @@ table.hoja{border-collapse:collapse;width:100%;min-width:340px;table-layout:fixe
 .hoja tfoot tr.eu td{font-weight:800;font-size:15px;color:var(--acc);border-top:1px solid var(--ink);height:36px}
 .hoja tfoot td.dd,.hoja tfoot tr.pr td.dd,.hoja tfoot tr.eu td.dd{font-size:8.5px;font-weight:800;color:var(--ink);overflow-wrap:anywhere;padding:0 1px}
 .hoja thead th{overflow-wrap:anywhere;hyphens:auto}
+.hoja tfoot tr.eu td.pl{font-size:12px;font-weight:500;color:var(--mute);text-align:left;padding:0 6px}
 .lsum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 18px;margin-top:14px}
 .lsum b{font-size:clamp(26px,6vw,36px);font-weight:800;white-space:nowrap}
 .lsum b.e{color:var(--acc)}
@@ -189,7 +190,7 @@ table.hoja{border-collapse:collapse;width:100%;min-width:340px;table-layout:fixe
   <div class="lsum" id="lsum"></div>
   <p class="lhint">Toca una fila para apuntar o cambiar las horas de ese día. Sábados y domingos van sombreados.</p>
 </main>
-<p class="band foot" id="foot">Toca un día para apuntar sus horas en las seis columnas de tu hoja. Rojo: día con horas extra festivas. «V» morada: día con Visitors. El punto indica que el día tiene nota. · Versión 2.0</p>
+<p class="band foot" id="foot">Toca un día para apuntar sus horas en las seis columnas de tu hoja. Rojo: día con horas extra festivas. «V» morada: día con Visitors. El punto indica que el día tiene nota. · Versión 2.1</p>
 <div id="toast" role="status"></div>
 
 <div class="sh" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sdate">
@@ -220,11 +221,11 @@ const COLS=[
   {k:"vd",t:"Visitors horas extra diurnas",  s:"Visitors diurnas",  c:"var(--vis)",v:1},
   {k:"vn",t:"Visitors horas extra nocturnas",s:"Visitors nocturnas",c:"var(--vis)",v:1}];
 const KEYS=COLS.map(c=>c.k);
-const RDEF={n:4.25,d:4.25,x:20.6,fe:20.6,vd:20.6,vn:20.6,vplus:40};
+const RDEF={base:4.25,f1:1.69,f2:4.54,x:20.6,fe:20.6,vd:20.6,vn:20.6,vplus:40};
 const $=id=>document.getElementById(id);
 const now=new Date();
 let year=now.getFullYear();
-let state={days:{},notes:{},rates:Object.assign({},RDEF),rv:4};
+let state={days:{},notes:{},rates:Object.assign({},RDEF),rv:5};
 
 const pad=n=>String(n).padStart(2,"0");
 const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -234,8 +235,11 @@ const num=v=>Math.min(24,Math.max(0,parseH(v)));
 const fmt=h=>(Math.round(h*100)/100).toLocaleString("es-ES",{maximumFractionDigits:2});
 const hm=h=>{const t=Math.round(h*60),H=Math.floor(t/60),M=t%60;return M?`${H} h ${M} min`:`${H} h`};
 const eur=v=>v.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
-const priceOf=k=>k==="vn"?(state.rates.vn||0)*(1+(state.rates.vplus||0)/100):(state.rates[k]||0);
-const hasRates=()=>KEYS.some(k=>priceOf(k)>0);
+const R=k=>+state.rates[k]||0;
+/* nocturnas y diurnas: horas × valor hora × 1,69; aparte, (nocturnas + diurnas) × valor hora × 4,54 */
+const priceOf=k=>k==="vn"?R("vn")*(1+R("vplus")/100):(k==="n"||k==="d")?R("base")*R("f1"):R(k);
+const plusOf=t=>(t.n+t.d)*R("base")*R("f2");
+const hasRates=()=>KEYS.some(k=>priceOf(k)>0)||R("f2")>0;
 const dayTot=e=>KEYS.reduce((a,k)=>a+(+e[k]||0),0);
 
 /* acepta todos los formatos anteriores de la app */
@@ -245,6 +249,8 @@ function migrate(o){
   if(o.rv>=4)r=Object.assign({},RDEF,old);
   else r={n:old.nn!=null?+old.nn:RDEF.n,d:old.nd!=null?+old.nd:RDEF.d,x:RDEF.x,fe:old.fd!=null&&+old.fd>0?+old.fd:RDEF.fe,vd:old.vd!=null?+old.vd:RDEF.vd,vn:old.vn!=null?+old.vn:RDEF.vn,vplus:old.vplus!=null?+old.vplus:RDEF.vplus};
   if(!(o.rv>=3)){r.n=4.25;r.d=4.25}
+  if(!(o.rv>=5)){r.base=r.n!=null&&+r.n>0?+r.n:RDEF.base;r.f1=RDEF.f1;r.f2=RDEF.f2}
+  delete r.n;delete r.d;
   const days={};
   for(const k in (o.days||{})){
     const e=o.days[k]||{},ne={};
@@ -257,7 +263,7 @@ function migrate(o){
     if(dayTot(ne)>0)days[k]=ne;
   }
   if(o.hours)for(const k in o.hours)if(!days[k]&&+o.hours[k]>0)days[k]={d:+o.hours[k]};
-  return {days,notes:o.notes||{},rates:r,rv:4,updated:+o.updated||0};
+  return {days,notes:o.notes||{},rates:r,rv:5,updated:+o.updated||0};
 }
 function sumPrefix(p){
   const t={days:0,all:0,eur:0};for(const k of KEYS)t[k]=0;
@@ -267,6 +273,7 @@ function sumPrefix(p){
     for(const c of KEYS)t[c]+=+e[c]||0;
   }
   for(const c of KEYS){t.all+=t[c];t.eur+=t[c]*priceOf(c)}
+  t.plus=plusOf(t);t.eur+=t.plus;
   t.vis=t.vd+t.vn;t.reg=t.all-t.vis;
   return t;
 }
@@ -277,7 +284,8 @@ function render(){
   const mt=MES.map((_,m)=>sumPrefix(`${year}-${pad(m+1)}-`));
   $("total").textContent=fmt(Y.all)+" h";
   let st=`<span><strong>${Y.days}</strong> días</span><span>Visitors <strong>${fmt(Y.vis)} h</strong></span>`;
-  if(hasRates())st+=`<span>Importe <strong>${eur(Y.eur)}</strong></span>`;
+  if(Y.plus>0)st+=`<span>Aparte noct.+diurnas <strong>${eur(Y.plus)}</strong></span>`;
+  if(hasRates())st+=`<span>Importe total <strong>${eur(Y.eur)}</strong></span>`;
   $("stats").innerHTML=st;
   $("split").innerHTML=COLS.map(c=>`<div class="cat" style="--c:${c.c}"><span>${c.t}</span><b>${fmt(Y[c.k])} h</b>${priceOf(c.k)>0?`<em>${eur(Y[c.k]*priceOf(c.k))}</em>`:""}</div>`).join("");
   const best=Math.max(...mt.map(t=>t.all));
@@ -306,14 +314,14 @@ function render(){
 }
 function renderRates(){
   const f=(k,t)=>`<label>${t}<input type="text" inputmode="decimal" autocomplete="off" data-r="${k}" value="${state.rates[k]?fmt(state.rates[k]):""}" placeholder="0"></label>`;
-  $("rg").innerHTML=COLS.map(c=>f(c.k,c.t+(c.k==="vn"?", base (€/h)":" (€/h)"))).join("")+f("vplus","Recargo Visitors nocturnas (%)");
+  $("rg").innerHTML=f("base","Valor hora nocturnas y diurnas (€)")+f("f1","Nocturnas y diurnas: multiplicar por")+f("f2","Aparte, suma noct.+diurnas: multiplicar por")+COLS.filter(c=>c.k!=="n"&&c.k!=="d").map(c=>f(c.k,c.t+(c.k==="vn"?", base (€/h)":" (€/h)"))).join("")+f("vplus","Recargo Visitors nocturnas (%)");
 }
 
 function local(){try{const s=localStorage.getItem("horasExtras");if(s)state=migrate(JSON.parse(s))}catch(e){}}
 function saveLocal(){try{localStorage.setItem("horasExtras",JSON.stringify(state))}catch(e){}}
 function queue(){saveLocal();$("sync").textContent="Guardado en el móvil ✓"}
 $("exp").onclick=()=>{
-  const txt=JSON.stringify({app:"horas-extras",v:5,days:state.days,notes:state.notes,rates:state.rates,rv:4});
+  const txt=JSON.stringify({app:"horas-extras",v:5,days:state.days,notes:state.notes,rates:state.rates,rv:5});
   if(window.AndroidBridge&&AndroidBridge.share){AndroidBridge.share(txt);return}
   try{navigator.clipboard.writeText(txt).then(()=>$("sync").textContent="Copia copiada al portapapeles",()=>{$("imp").value=txt})}catch(e){$("imp").value=txt}
 };
@@ -363,8 +371,9 @@ function renderList(){
     rows+=`<tr data-k="${k}" class="${dow===0||dow===6?"we":""}"><td class="dd">${d}<small>${DS[(dow+6)%7]}</small></td>${COLS.map(c=>{const v=+e[c.k]||0;return `<td class="${v?(c.v?"vv":c.k==="fe"?"fe":"val"):""}">${v?fmt(v):""}</td>`}).join("")}<td class="nt ncol"></td></tr>`;
   }
   const T=sumPrefix(p),showE=hasRates();
-  const pr=c=>{const v=priceOf(c.k);if(!v)return "";return c.k==="vn"?`×${fmt(state.rates.vn)} +${fmt(state.rates.vplus)}%`:`×${fmt(v)}`};
-  $("hoja").innerHTML=`<thead><tr><th></th>${COLS.map(c=>`<th class="${c.v?"v":""}">${c.t}</th>`).join("")}<th class="ncol">Nota</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="dd">Total horas</td>${COLS.map(c=>`<td>${fmt(T[c.k])}</td>`).join("")}<td class="ncol"></td></tr>${showE?`<tr class="pr"><td class="dd">€/h</td>${COLS.map(c=>`<td>${pr(c)}</td>`).join("")}<td class="ncol"></td></tr><tr class="eu"><td class="dd">Total €</td>${COLS.map(c=>{const v=T[c.k]*priceOf(c.k);return `<td>${v?Math.round(v).toLocaleString("es-ES"):""}</td>`}).join("")}<td class="ncol"></td></tr>`:""}</tfoot>`;
+  const pr=c=>{const v=priceOf(c.k);if(!v)return "";if(c.k==="n"||c.k==="d")return `×${fmt(R("base"))} ×${fmt(R("f1"))}`;return c.k==="vn"?`×${fmt(R("vn"))} +${fmt(R("vplus"))}%`:`×${fmt(v)}`};
+  const nd=T.n+T.d,plusRow=R("f2")>0?`<tr class="eu"><td class="dd">Aparte</td><td colspan="2">${Math.round(T.plus).toLocaleString("es-ES")}</td><td colspan="4" class="pl">← ${fmt(nd)} h (noct.+diurnas) ×${fmt(R("base"))} ×${fmt(R("f2"))}</td><td class="ncol"></td></tr>`:"";
+  $("hoja").innerHTML=`<thead><tr><th></th>${COLS.map(c=>`<th class="${c.v?"v":""}">${c.t}</th>`).join("")}<th class="ncol">Nota</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="dd">Total horas</td>${COLS.map(c=>`<td>${fmt(T[c.k])}</td>`).join("")}<td class="ncol"></td></tr>${showE?`<tr class="pr"><td class="dd">€/h</td>${COLS.map(c=>`<td>${pr(c)}</td>`).join("")}<td class="ncol"></td></tr><tr class="eu"><td class="dd">Total €</td>${COLS.map(c=>{const v=T[c.k]*priceOf(c.k);return `<td>${v?Math.round(v).toLocaleString("es-ES"):""}</td>`}).join("")}<td class="ncol"></td></tr>${plusRow}`:""}</tfoot>`;
   $("hoja").querySelectorAll("tbody tr").forEach(tr=>{tr.querySelector(".nt").textContent=state.notes[tr.dataset.k]||""});
   $("lsum").innerHTML=`<div><span>Total ${MES[m]}</span><br><b>${hm(T.all)}</b></div>${showE?`<div style="text-align:right"><span>Importe del mes</span><br><b class="e">${eur(T.eur)}</b></div>`:""}`;
 }
