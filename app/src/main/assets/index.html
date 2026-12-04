@@ -166,10 +166,7 @@ table.hoja{border-collapse:collapse;width:100%;min-width:340px;table-layout:fixe
   <div class="bars" id="bars" aria-label="Horas por mes"></div>
   <div class="blab" id="blab"></div>
   <div class="legend" id="legend"></div>
-  <details class="rates">
-    <summary>Precio por hora</summary>
-    <div class="rg" id="rg"></div>
-  </details>
+  <div id="rg" hidden></div>
   <details class="rates">
     <summary>Copia de seguridad</summary>
     <div class="bk">
@@ -190,7 +187,7 @@ table.hoja{border-collapse:collapse;width:100%;min-width:340px;table-layout:fixe
   <div class="lsum" id="lsum"></div>
   <p class="lhint">Toca una fila para apuntar o cambiar las horas de ese día. Sábados y domingos van sombreados.</p>
 </main>
-<p class="band foot" id="foot">Toca un día para apuntar sus horas en las seis columnas de tu hoja. Rojo: día con horas extra festivas. «V» morada: día con Visitors. El punto indica que el día tiene nota. · Versión 2.2</p>
+<p class="band foot" id="foot">Toca un día para apuntar sus horas en las seis columnas de tu hoja. Rojo: día con horas extra festivas. «V» morada: día con Visitors. El punto indica que el día tiene nota. · Versión 3.0</p>
 <div id="toast" role="status"></div>
 
 <div class="sh" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sdate">
@@ -237,9 +234,10 @@ const hm=h=>{const t=Math.round(h*60),H=Math.floor(t/60),M=t%60;return M?`${H} h
 const eur=v=>v.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
 const R=k=>+state.rates[k]||0;
 /* nocturnas: horas × 4 × 1,69 · diurnas: horas × 4 × 4,59 */
-const priceOf=k=>k==="vn"?R("vn")*(1+R("vplus")/100):k==="n"?R("nb")*R("nf"):k==="d"?R("db")*R("df"):R(k);
+/* sin precios: la app solo suma horas */
+const priceOf=k=>0;
 const plusOf=t=>0;
-const hasRates=()=>KEYS.some(k=>priceOf(k)>0);
+const hasRates=()=>false;
 const dayTot=e=>KEYS.reduce((a,k)=>a+(+e[k]||0),0);
 
 /* acepta todos los formatos anteriores de la app */
@@ -333,7 +331,7 @@ window.onAndroidBack=()=>{if(cur){save();return true}if(view==="list"){setView("
 
 /* hoja de edición */
 let cur=null,view="cal",lm=now.getMonth();
-$("fields").innerHTML=COLS.map(c=>`<div class="fl" style="--c:${c.c}"><span><i></i>${c.t.replace("Visitors horas extra","Visitors")}${c.k==="vn"?' <small>+40%</small>':""}</span><div class="stp"><button class="btn" data-f="${c.k}" data-s="-0.5" aria-label="Restar media hora">−</button><input id="f_${c.k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${c.t}" placeholder="0"><button class="btn" data-f="${c.k}" data-s="0.5" aria-label="Sumar media hora">+</button></div></div>`).join("");
+$("fields").innerHTML=COLS.map(c=>`<div class="fl" style="--c:${c.c}"><span><i></i>${c.t.replace("Visitors horas extra","Visitors")}</span><div class="stp"><button class="btn" data-f="${c.k}" data-s="-0.5" aria-label="Restar media hora">−</button><input id="f_${c.k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${c.t}" placeholder="0"><button class="btn" data-f="${c.k}" data-s="0.5" aria-label="Sumar media hora">+</button></div></div>`).join("");
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3600)}
 function open(k){
   cur=k;const [y,m,d]=k.split("-").map(Number);const dt=new Date(y,m-1,d);
