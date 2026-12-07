@@ -1,5 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
+}
+
+// Firma fija: todas las versiones se firman con la misma clave para poder
+// instalar cada APK nuevo encima del anterior sin desinstalar.
+val signingProps = Properties().apply {
+    val f = file("signing.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -10,15 +19,23 @@ android {
         applicationId = "es.horasextras.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "4.1"
+        versionCode = 17
+        versionName = "4.2"
+    }
+
+    signingConfigs {
+        create("fija") {
+            storeFile = file(signingProps.getProperty("storeFile", "horasextras-release.jks"))
+            storePassword = signingProps.getProperty("storePassword")
+            keyAlias = signingProps.getProperty("keyAlias")
+            keyPassword = signingProps.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Para publicar en Google Play, configura aquí tu propia firma (signingConfig).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("fija")
         }
     }
 

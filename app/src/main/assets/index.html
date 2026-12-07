@@ -222,10 +222,10 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
   </header>
 
   <main id="vcal">
-    <section class="hero" aria-label="Hoy">
+    <section class="hero" aria-label="Reloj y horas del mes">
       <div class="dial"><svg id="dial" viewBox="-110 -110 220 220" role="img" aria-label="Reloj de 24 horas"></svg>
         <div class="dc"><b id="clock">--:--</b><span id="cdate"></span><em id="cshift"></em></div></div>
-      <div><div class="lt"><h2>Hoy</h2><span id="ltot"></span></div><ul class="leg" id="leg"></ul></div>
+      <div><div class="lt"><h2 id="lth"></h2><span id="ltot"></span></div><ul class="leg" id="leg"></ul></div>
     </section>
     <section class="panel" aria-label="Calendario del mes">
       <div class="wd"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
@@ -244,7 +244,7 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
       <button class="btn" id="res">Restaurar copia</button>
     </div>
   </details>
-    <p class="foot" id="foot">Toca un día para apuntar sus horas, o el botón + para hoy. Desliza el calendario para cambiar de mes. · Versión 4.1</p>
+    <p class="foot" id="foot">Toca un día para apuntar sus horas, o el botón + para hoy. Desliza el calendario para cambiar de mes. · Versión 4.2</p>
   </main>
 
   <main id="vlist" hidden>
@@ -361,10 +361,12 @@ function tick(){
   if(firstTick&&!RM.matches){firstTick=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{hand.style.transform=`rotate(${deg}deg)`}))}
   else{firstTick=false;hand.style.transform=`rotate(${deg}deg)`}
 }
+/* panel junto al reloj: horas del mes elegido, por tipo */
 function renderDial(){
-  const tk=key(now.getFullYear(),now.getMonth(),now.getDate()),e=state.days[tk]||{},tot=dayTot(e);
-  $("ltot").textContent=tot?`${fmt(tot)} h apuntadas`:"Sin horas apuntadas";
-  $("leg").innerHTML=COLS.map(c=>`<li class="${+e[c.k]?"":"z"}" style="--c:${c.c}"><i></i><span>${c.s}</span><b>${fmt(+e[c.k]||0)}</b></li>`).join("");
+  const t=sumPrefix(mPrefix(year,lm));
+  $("lth").textContent=cap(MES[lm])+(year!==now.getFullYear()?" "+year:"");
+  $("ltot").textContent=t.all?`${fmt(t.all)} h en ${t.days} ${t.days===1?"día":"días"}`:"Sin horas este mes";
+  $("leg").innerHTML=COLS.map(c=>`<li class="${t[c.k]?"":"z"}" style="--c:${c.c}"><i></i><span>${c.s}</span><b>${fmt(t[c.k])}</b></li>`).join("");
 }
 setInterval(tick,15000);tick();
 
