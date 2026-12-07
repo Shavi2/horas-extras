@@ -106,6 +106,22 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
 .bar.sel .st{box-shadow:0 0 0 2px var(--ink)}
 .bl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:6px;font-size:11px;font-weight:600;color:var(--faint);text-align:center}
 .bl .sel{color:var(--ink)}
+.rl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rl button{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) 16px;gap:12px;align-items:center;text-align:left;border:0;background:var(--surf2);border-radius:var(--r2);padding:10px 12px 10px 10px;cursor:pointer;transition:transform .18s var(--e),background-color .2s}
+.rl button:active{transform:scale(.98)}
+.rl button:hover{background:light-dark(#eef1f5,#262c37)}
+.rl .dt{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surf);border-radius:12px;height:52px;line-height:1}
+.rl .dt b{font-size:20px;font-weight:800}
+.rl .dt small{font-size:11px;font-weight:600;color:var(--mute);margin-top:3px;text-transform:uppercase}
+.rl .dt.fe b{color:var(--fe)}
+.rl .wk{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+.rl .chips{display:flex;flex-wrap:wrap;gap:4px 6px}
+.rl .chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:3px 8px 3px 6px;border-radius:999px;background:color-mix(in srgb,var(--c) 13%,var(--surf));white-space:nowrap}
+.rl .chip i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.rl .nt{display:block;font-size:13px;color:var(--mute);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl .go{color:var(--faint);font-size:20px;line-height:1}
+.rl .empty{padding:18px 6px;color:var(--mute);font-size:14px;text-align:center}
+.rl li.new button{animation:pop .7s var(--spring)}
 
 /* hoja del mes */
 .sheettitle{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 2px 14px}
@@ -215,10 +231,9 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
       <div class="wd"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
       <div class="daysw" id="daysw"><div class="days" id="days"></div></div>
     </section>
-    <section class="year" aria-label="Horas por mes del año">
-      <div class="yh"><h2 id="ytitle"></h2><span id="ytot"></span></div>
-      <div class="bars" id="bars"></div>
-      <div class="bl" id="bl"></div>
+    <section class="year" aria-label="Últimos días apuntados">
+      <div class="yh"><h2>Últimos días apuntados</h2></div>
+      <ul class="rl" id="recent"></ul>
     </section>
     <details class="rates">
     <summary>Copia de seguridad</summary>
@@ -229,7 +244,7 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
       <button class="btn" id="res">Restaurar copia</button>
     </div>
   </details>
-    <p class="foot" id="foot">Toca un día para apuntar sus horas, o el botón + para hoy. Desliza el calendario para cambiar de mes. · Versión 4.0</p>
+    <p class="foot" id="foot">Toca un día para apuntar sus horas, o el botón + para hoy. Desliza el calendario para cambiar de mes. · Versión 4.1</p>
   </main>
 
   <main id="vlist" hidden>
@@ -370,27 +385,24 @@ function renderCal(dir){
   const g=$("days");g.innerHTML=cells;
   if(dir){g.classList.remove("slide-l","slide-r");void g.offsetWidth;g.classList.add(dir>0?"slide-l":"slide-r")}
 }
-function renderYear(){
-  const mt=MES.map((_,m)=>sumPrefix(mPrefix(year,m)));
-  const best=Math.max(1,...mt.map(t=>t.all)),Y=mt.reduce((a,t)=>a+t.all,0);
-  $("ytitle").textContent=`Año ${year}`;
-  $("ytot").textContent=Y?`${fmt(Y)} h en total`:"Sin horas este año";
-  const bars=$("bars");
-  if(!bars.children.length)bars.innerHTML=MES.map((_,m)=>`<button class="bar" data-m="${m}"><span class="st">${COLS.map(c=>`<i data-c="${c.k}" style="background:${c.c};height:0"></i>`).join("")}</span></button>`).join("");
-  mt.forEach((t,m)=>{
-    const b=bars.children[m];b.classList.toggle("sel",m===lm);
-    b.setAttribute("aria-label",`${MES[m]}: ${fmt(t.all)} horas`);
-    b.querySelector(".st").style.height=t.all?Math.max(8,t.all/best*100)+"%":"6%";
-    COLS.forEach(c=>{b.querySelector(`[data-c="${c.k}"]`).style.height=t.all?(t[c.k]/t.all*100)+"%":"0"});
-  });
-  $("bl").innerHTML=MC.map((c,m)=>`<span class="${m===lm?"sel":""}">${c}</span>`).join("");
+function renderRecent(highlight){
+  const keys=Object.keys(state.days).filter(k=>dayTot(state.days[k])>0).sort().reverse().slice(0,6);
+  const ul=$("recent");
+  if(!keys.length){ul.innerHTML=`<li class="empty">Aún no has apuntado horas. Toca un día del calendario o el botón + para empezar.</li>`;return}
+  ul.innerHTML=keys.map(k=>{
+    const [y,m,d]=k.split("-").map(Number),e=state.days[k],dt=new Date(y,m-1,d);
+    const chips=COLS.filter(c=>+e[c.k]>0).map(c=>`<span class="chip" style="--c:${c.c}"><i></i>${fmt(e[c.k])} h ${c.s}</span>`).join("");
+    return `<li class="${k===highlight?"new":""}"><button data-k="${k}" aria-label="Editar ${d} de ${MES[m-1]}"><span class="dt${+e.fe>0?" fe":""}"><b>${d}</b><small>${MES[m-1].slice(0,3)}</small></span><span><span class="wk">${cap(DL[dt.getDay()])}${y!==now.getFullYear()?" "+y:""}</span><span class="chips">${chips}</span><span class="nt" data-note="${k}"></span></span><span class="go" aria-hidden="true">›</span></button></li>`;
+  }).join("");
+  ul.querySelectorAll("[data-note]").forEach(el=>{const n=state.notes[el.dataset.note];if(n)el.textContent=n;else el.remove()});
 }
 function render(dir){
   $("mlabel").textContent=`${MES[lm]} ${year}`;
-  renderDial();renderCal(dir);renderYear();
+  renderDial();renderCal(dir);renderRecent(lastSaved);lastSaved=null;
   if(view==="list")renderList();
 }
 function renderRates(){}
+let lastSaved=null;
 
 /* ---------- hoja del mes ---------- */
 function renderList(anim){
@@ -447,7 +459,7 @@ function save(){
   state.updated=Date.now();
   const savedK=cur,[yy,mm,dd]=cur.split("-").map(Number);
   let dir=0;if(yy!==year||mm-1!==lm){dir=(yy*12+mm-1)>(year*12+lm)?1:-1;year=yy;lm=mm-1}
-  close();render(dir);queue();
+  close();lastSaved=tot>0?savedK:null;render(dir);queue();
   requestAnimationFrame(()=>document.querySelectorAll(`[data-k="${savedK}"]`).forEach(el=>{el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}));
   const t=sumPrefix(mPrefix(yy,mm-1));
   const parts=COLS.filter(c=>e[c.k]).map(c=>`${fmt(e[c.k])} h ${c.s.toLowerCase().replace("visitors","Visitors")}`);
@@ -477,7 +489,7 @@ function setView(v){
 
 $("days").addEventListener("click",e=>{const b=e.target.closest(".d[data-k]");if(b)open(b.dataset.k)});
 $("hoja").addEventListener("click",e=>{const tr=e.target.closest("tbody tr");if(tr)open(tr.dataset.k)});
-$("bars").addEventListener("click",e=>{const b=e.target.closest(".bar");if(b){const m=+b.dataset.m;if(m!==lm){const d=m>lm?1:-1;lm=m;render(d)}}});
+$("recent").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)open(b.dataset.k)});
 $("mprev").onclick=()=>go(-1);$("mnext").onclick=()=>go(1);
 $("mlabel").onclick=()=>{const ty=now.getFullYear(),tm=now.getMonth();if(ty===year&&tm===lm)return;const d=(ty*12+tm)>(year*12+lm)?1:-1;year=ty;lm=tm;render(d);if(view==="list")renderList(true)};
 $("fab").onclick=()=>open(key(now.getFullYear(),now.getMonth(),now.getDate()));
