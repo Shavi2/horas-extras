@@ -155,6 +155,29 @@ table.hoja{border-collapse:collapse;width:100%;min-width:340px;table-layout:fixe
 @media(max-width:760px){.hoja .ncol{display:none}}
 @media(max-width:400px){.hoja th,.hoja td{font-size:14px}.hoja thead th{font-size:10px}}
 
+/* importes */
+.mg{border-collapse:collapse;width:100%;table-layout:fixed;font-size:15px}
+.mg th,.mg td{border-bottom:1px solid var(--line);padding:0 8px;height:56px;text-align:right}
+.mg th+th,.mg td+td,.mg th+td{border-left:1px solid var(--line)}
+.mg thead th{height:42px;font-size:13px;font-weight:600;color:var(--mute)}
+.mg th:first-child{text-align:left;width:32%;padding-left:12px}
+.mg th:nth-child(2){width:22%}.mg th:nth-child(3){width:21%}
+.mg thead th:nth-child(2){text-align:center}
+.mg tbody th{font-weight:600;line-height:1.2;box-shadow:inset 4px 0 0 var(--c)}
+.mg td.hc{padding:5px}
+.mg td.hc input{height:46px;padding:0 4px;text-align:center;font-size:18px;font-weight:700;border:0;border-radius:8px;background:var(--surf2)}
+.mg td.hc input::placeholder{color:var(--faint);font-weight:500}
+.mg td.pc{font-size:13px;color:var(--mute);line-height:1.3}
+.mg td.ac{font-weight:700;white-space:nowrap}
+.mg tfoot th,.mg tfoot td{border-bottom:0;border-top:2px solid var(--ink);background:var(--surf2);height:64px;font-weight:800}
+.mg tfoot td.hc{text-align:center;font-size:18px}
+.mg tfoot td.sum{font-size:clamp(20px,6vw,28px);letter-spacing:-.02em;white-space:nowrap;border-left:1px solid var(--line)}
+#mcopy{width:100%;margin-top:14px}#mcopy:disabled{opacity:.5;cursor:default}
+.rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:4px 0 16px}
+.rg label{display:flex;flex-direction:column;justify-content:space-between;gap:5px;font-size:13px;line-height:1.25;color:var(--mute)}
+.anim .mg tbody tr{animation:rowin .4s var(--e) both;animation-delay:calc(var(--i)*40ms)}
+@media(max-width:560px){.tabs button{flex-direction:column;gap:1px;font-size:12px}}
+
 /* copia de seguridad (Android) */
 details.rates{margin-top:16px;background:var(--surf);border:1px solid var(--line);border-radius:var(--r2);padding:0 16px}
 details.rates summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;font-size:15px}
@@ -173,7 +196,7 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
 .fab{position:fixed;right:max(18px,calc(50% - 362px));bottom:calc(var(--navh) + 18px + env(safe-area-inset-bottom));z-index:6;width:60px;height:60px;border-radius:20px;border:0;background:var(--ink);color:var(--surf);font-size:30px;font-weight:400;cursor:pointer;box-shadow:0 10px 24px light-dark(rgb(15 23 35/.28),rgb(0 0 0/.5));display:grid;place-items:center;transition:transform .2s var(--spring)}
 .fab:hover{transform:translateY(-2px)}.fab:active{transform:scale(.9)}
 .fab svg{width:26px;height:26px}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;height:calc(var(--navh) + env(safe-area-inset-bottom));padding:8px max(16px,calc(50% - 364px)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px;background:color-mix(in srgb,var(--surf) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;height:calc(var(--navh) + env(safe-area-inset-bottom));padding:8px max(16px,calc(50% - 364px)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:color-mix(in srgb,var(--surf) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
 .tabs .ind{position:absolute;top:8px;height:var(--h,52px);left:0;width:var(--w,0);border-radius:16px;background:var(--surf2);transform:translateX(var(--x,0));transition:transform .45s var(--spring),width .45s var(--e)}
 .tabs button{position:relative;z-index:1;border:0;background:none;border-radius:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);transition:color .25s}
 .tabs button svg{width:22px;height:22px;transition:transform .35s var(--spring)}
@@ -244,7 +267,7 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
       <button class="btn" id="res">Restaurar copia</button>
     </div>
   </details>
-    <p class="foot" id="foot">Toca un día para apuntar sus horas, o el botón + para hoy. Desliza el calendario para cambiar de mes. · Versión 4.2</p>
+    <p class="foot" id="foot">Toca un día para apuntar sus horas, o el botón + para hoy. Desliza el calendario para cambiar de mes. · Versión 4.3</p>
   </main>
 
   <main id="vlist" hidden>
@@ -252,6 +275,13 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
     <div class="tw"><table class="hoja" id="hoja"></table></div>
     <div class="lsum" id="lsum"></div>
     <p class="lhint">Toca una fila para apuntar o cambiar las horas de ese día.</p>
+  </main>
+  <main id="vmoney" hidden>
+    <div class="sheettitle"><h1 id="mtitle"></h1></div>
+    <div class="tw"><table class="mg" id="mg"></table></div>
+    <button class="btn" id="mcopy"></button>
+    <p class="lhint">Escribe las horas totales del mes en cada casilla. Van aparte: no cambian las del calendario.</p>
+    <details class="rates"><summary>Cambiar precios</summary><div class="rg" id="rg"></div></details>
   </main>
   <span id="sync"></span>
 </div>
@@ -261,6 +291,7 @@ textarea,input{font:inherit;font-size:16px;border:1.5px solid var(--line);backgr
   <span class="ind" aria-hidden="true"></span>
   <button role="tab" data-v="cal" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendario</span></button>
   <button role="tab" data-v="list" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9h17M3.5 14.5h17M9.5 9v11.5"/></svg><span>Hoja del mes</span></button>
+  <button role="tab" data-v="money" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.7"/><path d="M15.6 8.6a4.6 4.6 0 1 0 0 6.8M7 10.8h6M7 13.3h5"/></svg><span>Importes</span></button>
 </nav>
 <div id="toast" role="status"></div>
 
@@ -298,7 +329,7 @@ const $=id=>document.getElementById(id);
 const now=new Date();
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
 let year=now.getFullYear(),lm=now.getMonth(),view="cal",cur=null;
-let state={days:{},notes:{},rates:Object.assign({},RDEF),rv:6};
+let state={days:{},notes:{},money:{},rates:Object.assign({},RDEF),rv:6};
 
 const pad=n=>String(n).padStart(2,"0");
 const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
@@ -327,7 +358,7 @@ function migrate(o){
     if(dayTot(ne)>0)days[k]=ne;
   }
   if(o.hours)for(const k in o.hours)if(!days[k]&&+o.hours[k]>0)days[k]={d:+o.hours[k]};
-  return {days,notes:o.notes||{},rates:r,rv:6,updated:+o.updated||0};
+  return {days,notes:o.notes||{},money:o.money||{},rates:r,rv:6,updated:+o.updated||0};
 }
 function sumPrefix(p){
   const t={days:0,all:0};for(const k of KEYS)t[k]=0;
@@ -402,8 +433,64 @@ function render(dir){
   $("mlabel").textContent=`${MES[lm]} ${year}`;
   renderDial();renderCal(dir);renderRecent(lastSaved);lastSaved=null;
   if(view==="list")renderList();
+  if(view==="money")renderMoney();
 }
-function renderRates(){}
+/* ---------- importes ---------- */
+const rt=k=>+state.rates[k]||0;
+const cents=v=>Math.round((v+1e-9)*100)/100;
+const eur=v=>v.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"})+" €";
+/* nocturnas: h × 4 × 1,69 · diurnas: h × 4 × 4,59 · resto: h × precio · Visitors nocturnas: precio + 40 % */
+const amount=(k,h)=>cents(k==="n"?h*rt("nb")*rt("nf"):k==="d"?h*rt("db")*rt("df"):k==="vn"?h*rt("vn")*(1+rt("vplus")/100):h*rt(k));
+const pr2=v=>v.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+const formula=k=>k==="n"?`${fmt(rt("nb"))} × ${fmt(rt("nf"))}`:k==="d"?`${fmt(rt("db"))} × ${fmt(rt("df"))}`:k==="vn"?`${pr2(rt("vn"))} € + ${fmt(rt("vplus"))} %`:`${pr2(rt(k))} €`;
+const mk=()=>`${year}-${pad(lm+1)}`;
+const mh=()=>state.money[mk()]||{};
+let mshown="";
+function calcMoney(){
+  const e=mh();let h=0,a=0;
+  for(const k of KEYS){const v=+e[k]||0,m=amount(k,v);h+=v;a+=m;$("a_"+k).textContent=v?pr2(m):""}
+  $("mhrs").textContent=fmt(h);$("meur").textContent=eur(cents(a));
+}
+function renderMoney(anim){
+  $("mtitle").textContent=`${MES[lm]} ${year}`;
+  const e=mh(),same=mshown===mk();mshown=mk();
+  if(!$("mg").rows.length)$("mg").innerHTML=`<thead><tr><th>Tipo</th><th>Horas</th><th>Precio</th><th>Importe</th></tr></thead><tbody>${COLS.map((c,i)=>`<tr style="--c:${c.c};--i:${i}"><th scope="row">${c.s}</th><td class="hc"><input id="m_${c.k}" data-h="${c.k}" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" aria-label="Horas ${c.s}"></td><td class="pc" id="p_${c.k}"></td><td class="ac" id="a_${c.k}"></td></tr>`).join("")}</tbody><tfoot><tr><th scope="row">Total</th><td class="hc" id="mhrs"></td><td class="sum" id="meur" colspan="2"></td></tr></tfoot>`;
+  for(const k of KEYS){
+    const i=$("m_"+k);if(!(same&&i===document.activeElement))i.value=+e[k]>0?fmt(+e[k]):"";
+    $("p_"+k).textContent=formula(k);
+  }
+  calcMoney();copyLabel();
+  if(anim){const w=$("vmoney");w.classList.remove("anim");void w.offsetWidth;w.classList.add("anim");setTimeout(()=>w.classList.remove("anim"),900)}
+}
+let armed=false;
+function copyLabel(){armed=false;const t=sumPrefix(mPrefix(year,lm));$("mcopy").disabled=!t.all;$("mcopy").textContent=t.all?"Traer las horas del calendario":`Sin horas en el calendario de ${MES[lm]}`}
+function setMoney(o){if(Object.keys(o).length)state.money[mk()]=o;else state.money[mk()]={};state.updated=Date.now();queue()}
+$("mg").addEventListener("input",e=>{
+  const k=e.target.dataset.h;if(!k)return;
+  const o=Object.assign({},mh()),v=Math.max(0,parseH(e.target.value));
+  if(v)o[k]=v;else delete o[k];
+  setMoney(o);calcMoney();copyLabel();
+});
+$("mg").addEventListener("change",e=>{const k=e.target.dataset.h;if(k)e.target.value=+mh()[k]>0?fmt(+mh()[k]):""});
+$("mg").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!e.target.dataset.h)return;e.preventDefault();
+  const n=KEYS[KEYS.indexOf(e.target.dataset.h)+1];if(n)$("m_"+n).focus();else e.target.blur();
+});
+$("mcopy").onclick=()=>{
+  if(Object.keys(mh()).length&&!armed){armed=true;$("mcopy").textContent="Toca otra vez para reemplazar lo escrito";return}
+  const t=sumPrefix(mPrefix(year,lm)),o={};for(const k of KEYS)if(t[k])o[k]=t[k];
+  setMoney(o);renderMoney(true);
+};
+function renderRates(){
+  const f=[["nb","Nocturnas: multiplicar por"],["nf","Nocturnas: y después por"],["db","Diurnas: multiplicar por"],["df","Diurnas: y después por"],["x","Extras (€/h)"],["fe","Festivas (€/h)"],["vd","Visitors diurnas (€/h)"],["vn","Visitors nocturnas (€/h)"],["vplus","Recargo Visitors nocturnas (%)"]];
+  $("rg").innerHTML=f.map(([k,t])=>`<label>${t}<input type="text" inputmode="decimal" autocomplete="off" data-r="${k}" value="${fmt(rt(k))}"></label>`).join("");
+}
+$("rg").addEventListener("change",e=>{
+  const i=e.target.closest("[data-r]");if(!i)return;
+  const v=parseFloat(i.value.trim().replace(/[,']/g,"."));
+  if(v>=0){state.rates[i.dataset.r]=v;state.updated=Date.now();queue()}
+  i.value=fmt(rt(i.dataset.r));renderMoney();
+});
 let lastSaved=null;
 
 /* ---------- hoja del mes ---------- */
@@ -427,7 +514,7 @@ function local(){try{const s=localStorage.getItem("horasExtras");if(s)state=migr
 function saveLocal(){try{localStorage.setItem("horasExtras",JSON.stringify(state))}catch(e){}}
 function queue(){saveLocal();$("sync").textContent="Guardado en el móvil ✓"}
 $("exp").onclick=()=>{
-  const txt=JSON.stringify({app:"horas-extras",v:5,days:state.days,notes:state.notes,rates:state.rates,rv:6});
+  const txt=JSON.stringify({app:"horas-extras",v:5,days:state.days,notes:state.notes,money:state.money,rates:state.rates,rv:6});
   if(window.AndroidBridge&&AndroidBridge.share){AndroidBridge.share(txt);return}
   try{navigator.clipboard.writeText(txt).then(()=>$("sync").textContent="Copia copiada al portapapeles",()=>{$("imp").value=txt})}catch(e){$("imp").value=txt}
 };
@@ -435,7 +522,7 @@ $("res").onclick=()=>{
   try{const o=JSON.parse($("imp").value);if(!o.days&&!o.hours)throw 0;state=migrate(o);saveLocal();render();renderRates();$("imp").value="";$("sync").textContent="Copia restaurada ✓"}
   catch(e){$("sync").textContent="Esa copia no es válida"}
 };
-window.onAndroidBack=()=>{if(cur){save();return true}if(view==="list"){setView("cal");return true}return false};
+window.onAndroidBack=()=>{if(cur){save();return true}if(view!=="cal"){setView("cal");return true}return false};
 
 /* ---------- edición de un día ---------- */
 $("fields").innerHTML=COLS.map((c,i)=>`<div class="fl" style="--c:${c.c};--i:${i}"><span><i></i>${c.t.replace("Visitors horas extra","Visitors")}</span><div class="stp"><button data-f="${c.k}" data-s="-0.5" aria-label="Restar media hora">−</button><input id="f_${c.k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${c.t}" placeholder="0"><button data-f="${c.k}" data-s="0.5" aria-label="Sumar media hora">+</button></div></div>`).join("");
@@ -474,6 +561,7 @@ function go(delta){
   let m=lm+delta,y=year;if(m<0){m=11;y--}if(m>11){m=0;y++}
   lm=m;year=y;render(delta);
   if(view==="list")renderList(true);
+  if(view==="money")renderMoney(true);
 }
 function moveInd(){
   const nav=document.querySelector(".tabs"),ind=nav.querySelector(".ind"),b=nav.querySelector('[aria-selected="true"]');if(!b)return;
@@ -482,10 +570,11 @@ function moveInd(){
 function setView(v){
   view=v;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
-  $("vcal").hidden=v!=="cal";$("vlist").hidden=v!=="list";
+  $("vcal").hidden=v!=="cal";$("vlist").hidden=v!=="list";$("vmoney").hidden=v!=="money";$("fab").hidden=v==="money";
   if(v==="list")renderList(true);
+  if(v==="money"){renderRates();renderMoney(true)}
   moveInd();
-  try{history.replaceState(null,"",v==="list"?"#listas":"#")}catch(e){}
+  try{history.replaceState(null,"",v==="list"?"#listas":v==="money"?"#importes":"#")}catch(e){}
   window.scrollTo({top:0});
 }
 
@@ -515,7 +604,7 @@ $("daysw").addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changed
 addEventListener("resize",moveInd);
 
 local();render();
-if(location.hash==="#listas")setView("list");else moveInd();
+if(location.hash==="#listas")setView("list");else if(location.hash==="#importes")setView("money");else moveInd();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(moveInd);
 $("sync").textContent="Tus horas se guardan en el móvil";
 }
